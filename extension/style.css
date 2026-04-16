@@ -259,14 +259,6 @@ header {
   transform: translateY(-1px);
 }
 
-/* Closing animation — card scales down and fades out */
-.mission-card.closing {
-  opacity: 0;
-  transform: scale(0.9);
-  transition: opacity 0.25s ease, transform 0.25s ease;
-  pointer-events: none;
-}
-
 .mission-card.collapsed {
   display: none !important;
 }
