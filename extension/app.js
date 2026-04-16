@@ -110,6 +110,73 @@ async function closeTabsExact(urls) {
 }
 
 /**
+ * getBaseDomain(hostname)
+ *
+ * Extracts the second-level domain for sorting.
+ * e.g. mail.google.com → google, github.com → github, localhost → localhost
+ */
+function getBaseDomain(hostname) {
+  if (!hostname) return '';
+  const h = hostname.replace(/^www\./, '');
+  const parts = h.split('.');
+  if (parts.length === 1) return parts[0].toLowerCase();
+  // Simple SLD extraction: works for .com, .org, .co.uk, etc.
+  return (parts[parts.length - 2] || h).toLowerCase();
+}
+
+/**
+ * mergeAndSortTabsToCurrentWindow()
+ *
+ * Moves all open tabs from other windows into the current window,
+ * then sorts every tab by base domain so same-domain tabs sit together.
+ * Returns the number of tabs that were moved from other windows.
+ */
+async function mergeAndSortTabsToCurrentWindow() {
+  const currentWindow = await chrome.windows.getCurrent();
+  const currentWindowId = currentWindow.id;
+
+  // 1. Move all foreign tabs into the current window
+  const allTabs = await chrome.tabs.query({});
+  let movedCount = 0;
+  for (const tab of allTabs) {
+    if (tab.windowId !== currentWindowId) {
+      try {
+        await chrome.tabs.move(tab.id, { windowId: currentWindowId, index: -1 });
+        movedCount++;
+      } catch (err) {
+        console.warn('[tab-out] Could not move tab:', tab.url, err);
+      }
+    }
+  }
+
+  // 2. Sort all tabs in the current window by base domain
+  const currentTabs = await chrome.tabs.query({ windowId: currentWindowId });
+  const tabsWithKey = currentTabs.map(tab => {
+    let hostname = '';
+    try { hostname = new URL(tab.url).hostname; } catch {}
+    return { tab, key: getBaseDomain(hostname) };
+  });
+
+  tabsWithKey.sort((a, b) => {
+    if (a.key !== b.key) return a.key.localeCompare(b.key);
+    // Fallback: stable-ish sort by original ID so duplicates stay in order
+    return a.tab.id - b.tab.id;
+  });
+
+  // 3. Reorder tabs from back to front so indices don't shift under us
+  for (let i = tabsWithKey.length - 1; i >= 0; i--) {
+    try {
+      await chrome.tabs.move(tabsWithKey[i].tab.id, { index: i });
+    } catch (err) {
+      console.warn('[tab-out] Could not reorder tab:', tabsWithKey[i].tab.url, err);
+    }
+  }
+
+  await fetchOpenTabs();
+  return movedCount;
+}
+
+/**
  * focusTab(url)
  *
  * Switches Chrome to the tab with the given URL (exact match first,
@@ -1106,6 +1173,18 @@ document.addEventListener('click', async (e) => {
   if (!actionEl) return;
 
   const action = actionEl.dataset.action;
+
+  // ---- Merge all tabs into current window and sort by domain ----
+  if (action === 'merge-all-windows') {
+    const movedCount = await mergeAndSortTabsToCurrentWindow();
+    if (movedCount > 0) {
+      showToast(`Merged & sorted ${movedCount} tab${movedCount !== 1 ? 's' : ''} by domain`);
+    } else {
+      showToast('All tabs sorted by domain');
+    }
+    await renderDashboard();
+    return;
+  }
 
   // ---- Close duplicate Tab Out tabs ----
   if (action === 'close-tabout-dupes') {
