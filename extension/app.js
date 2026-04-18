@@ -1094,7 +1094,7 @@ function renderDomainCard(group) {
   </span>`;
 
   const dupeBadge = hasDupes
-    ? `<span class="open-tabs-badge" style="color:var(--accent-amber);background:rgba(var(--accent-amber-rgb),0.08);">
+    ? `<span class="open-tabs-badge open-tabs-badge-dupe">
         ${totalExtras} duplicate${totalExtras !== 1 ? 's' : ''}
       </span>`
     : '';
@@ -1441,7 +1441,20 @@ async function renderStaticDashboard() {
 
   if (domainGroups.length > 0 && openTabsSection) {
     if (openTabsSectionTitle) openTabsSectionTitle.textContent = 'Open tabs';
-    openTabsSectionCount.innerHTML = `${domainGroups.length} domain${domainGroups.length !== 1 ? 's' : ''} &nbsp;&middot;&nbsp; <button class="action-btn close-tabs" data-action="close-all-open-tabs" style="font-size:11px;padding:3px 10px;">${ICONS.close} Close all ${realTabs.length} tabs</button>`;
+    openTabsSectionCount.innerHTML = `
+      <span>${domainGroups.length} domain${domainGroups.length !== 1 ? 's' : ''}</span>
+      <span aria-hidden="true">&middot;</span>
+      <button class="header-btn section-action-btn" data-action="merge-all-windows" title="Merge all tabs into this window and group by domain">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 8.25V6a2.25 2.25 0 0 0-2.25-2.25H6A2.25 2.25 0 0 0 3.75 6v8.25a2.25 2.25 0 0 0 2.25 2.25h2.25m8.25-8.25V6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v8.25a2.25 2.25 0 0 1-2.25 2.25h-2.25m-8.25-6h10.5" />
+        </svg>
+        Merge & sort tabs
+      </button>
+      <button class="header-btn section-action-btn" data-action="close-all-open-tabs" title="Close all ${realTabs.length} tabs">
+        ${ICONS.close}
+        Close all ${realTabs.length} tabs
+      </button>
+    `;
     openTabsMissionsEl.innerHTML = domainGroups.map(g => renderDomainCard(g)).join('');
     openTabsSection.style.display = 'block';
   } else if (openTabsSection) {
