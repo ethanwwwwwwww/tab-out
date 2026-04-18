@@ -294,7 +294,7 @@ body.no-tabout-dupes header {
   top: 0;
   left: 0;
   right: 0;
-  height: 3px;
+  height: 2px;
   background: var(--warm-gray);
   opacity: 0.62;
 }
