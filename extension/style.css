@@ -4,46 +4,6 @@
    also updating the mockup. This is the approved design.
    ============================================================ */
 
-@font-face {
-  font-family: "Space Grotesk";
-  src: url("./fonts/SpaceGrotesk-Regular.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Space Grotesk";
-  src: url("./fonts/SpaceGrotesk-Medium.ttf") format("truetype");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Space Grotesk";
-  src: url("./fonts/SpaceGrotesk-Bold.ttf") format("truetype");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Newsreader";
-  src: url("./fonts/Newsreader-Regular.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Newsreader";
-  src: url("./fonts/Newsreader-Semibold.ttf") format("truetype");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-
 :root {
   --ink: #1a1613;
   --paper: #f8f8f6;
@@ -59,9 +19,9 @@
   --status-abandoned: #b35a5a;
   --card-bg: #fbfbfa;
   --shadow: rgba(26, 22, 19, 0.06);
-  --font-body: "Space Grotesk", "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif;
-  --font-display: "Space Grotesk", "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif;
-  --font-reading: "Newsreader", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+  --font-reading: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
   --focus-ring: 0 0 0 3px rgba(var(--accent-amber-rgb), 0.18);
 }
 
