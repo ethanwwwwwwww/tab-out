@@ -387,8 +387,8 @@ body.no-tabout-dupes header {
 }
 
 .mission-top-close svg {
-  width: 11px;
-  height: 11px;
+  width: 13px;
+  height: 13px;
 }
 
 .mission-top-close:hover {
@@ -583,6 +583,11 @@ body.no-tabout-dupes header {
 .chip-action svg {
   width: 15px;
   height: 15px;
+}
+
+.chip-close svg {
+  width: 13px;
+  height: 13px;
 }
 
 .chip-action:hover {

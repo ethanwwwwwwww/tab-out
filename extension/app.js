@@ -1088,11 +1088,6 @@ function renderDomainCard(group) {
   const hasDupes   = dupeUrls.length > 0;
   const totalExtras = dupeUrls.reduce((s, [, c]) => s + c - 1, 0);
 
-  const tabBadge = `<span class="open-tabs-badge">
-    ${ICONS.tabs}
-    ${tabCount} tab${tabCount !== 1 ? 's' : ''}
-  </span>`;
-
   const dupeBadge = hasDupes
     ? `<span class="open-tabs-badge open-tabs-badge-dupe">
         ${totalExtras} duplicate${totalExtras !== 1 ? 's' : ''}
@@ -1166,7 +1161,6 @@ function renderDomainCard(group) {
             <div class="mission-top-line">
               <span class="mission-name">${safeGroupLabel}</span>
               <div class="mission-top-badges">
-                ${tabBadge}
                 ${dupeBadge}
               </div>
             </div>
