@@ -639,7 +639,7 @@ function burstConfetti(originEl) {
   const rect = originEl?.getBoundingClientRect?.() || null;
   const originX = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
   const originY = rect ? rect.top + Math.min(rect.height / 2, 24) : window.innerHeight / 2;
-  const colors = ['#c8713a', '#5a7a62', '#b8892e', '#5a6b7a', '#b35a5a'];
+  const colors = ['#d97757', '#5a7a62', '#b8892e', '#5a6b7a', '#b35a5a'];
 
   for (let i = 0; i < 18; i++) {
     const piece = document.createElement('span');
@@ -1094,7 +1094,7 @@ function renderDomainCard(group) {
   </span>`;
 
   const dupeBadge = hasDupes
-    ? `<span class="open-tabs-badge" style="color:var(--accent-amber);background:rgba(200,113,58,0.08);">
+    ? `<span class="open-tabs-badge" style="color:var(--accent-amber);background:rgba(var(--accent-amber-rgb),0.08);">
         ${totalExtras} duplicate${totalExtras !== 1 ? 's' : ''}
       </span>`
     : '';

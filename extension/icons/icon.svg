@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <!-- Rounded rectangle background in amber -->
-  <rect x="4" y="4" width="120" height="120" rx="24" ry="24" fill="#c8713a"/>
+  <rect x="4" y="4" width="120" height="120" rx="24" ry="24" fill="#d97757"/>
   <!-- White "M" letter centered -->
   <text
     x="64"
