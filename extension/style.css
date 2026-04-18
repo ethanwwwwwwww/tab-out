@@ -22,6 +22,7 @@
   --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
   --font-reading: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --font-mono: "SF Mono", "Fira Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
   --focus-ring: 0 0 0 3px rgba(var(--accent-amber-rgb), 0.18);
 }
 
@@ -84,26 +85,27 @@ body.no-tabout-dupes header {
 
 .header-left h1 {
   font-family: var(--font-display);
-  font-weight: 500;
-  font-size: clamp(2.1rem, 1.9rem + 1vw, 2.75rem);
-  line-height: 0.98;
-  letter-spacing: -0.04em;
+  font-weight: 600;
+  font-size: clamp(1.95rem, 1.8rem + 0.9vw, 2.55rem);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
   color: var(--ink);
   margin-bottom: 6px;
 }
 
 .header-left .date {
-  font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
   color: var(--muted);
   font-weight: 500;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
 }
 
 .header-btn {
   font-family: inherit;
-  font-size: 12px;
+  font-size: 0.8rem;
   font-weight: 500;
   padding: 6px 14px;
   border-radius: 6px;
@@ -164,10 +166,10 @@ body.no-tabout-dupes header {
 }
 
 .tab-cleanup-text {
-  font-family: var(--font-reading);
-  font-size: 0.95rem;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
   color: var(--ink);
-  line-height: 1.55;
+  line-height: 1.5;
 }
 
 .tab-cleanup-text strong {
@@ -223,10 +225,10 @@ body.no-tabout-dupes header {
 }
 
 .nudge-text {
-  font-family: var(--font-reading);
-  font-size: 0.95rem;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
   color: var(--ink);
-  line-height: 1.55;
+  line-height: 1.5;
 }
 
 .nudge-text strong {
@@ -244,11 +246,11 @@ body.no-tabout-dupes header {
 
 .section-header h2 {
   font-family: var(--font-display);
-  font-weight: 500;
-  font-size: 1.375rem;
+  font-weight: 600;
+  font-size: 1.25rem;
   font-style: normal;
-  letter-spacing: -0.03em;
-  color: rgba(26, 22, 19, 0.78);
+  letter-spacing: -0.035em;
+  color: rgba(26, 22, 19, 0.8);
   white-space: nowrap;
 }
 
@@ -262,13 +264,15 @@ body.no-tabout-dupes header {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   color: var(--muted);
   font-weight: 500;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.02em;
   white-space: nowrap;
   flex-wrap: wrap;
   justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---- Mission Cards ---- */
@@ -397,10 +401,10 @@ body.no-tabout-dupes header {
 .mission-name {
   flex: 1;
   font-family: var(--font-display);
-  font-weight: 500;
-  font-size: 1rem;
+  font-weight: 600;
+  font-size: 1.02rem;
   color: var(--ink);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -436,13 +440,16 @@ body.no-tabout-dupes header {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
   font-weight: 500;
   color: var(--muted);
   background: var(--card-bg);
   border: 1px solid var(--warm-gray);
   padding: 2px 8px;
   border-radius: 999px;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
 }
 
 .open-tabs-badge svg {
@@ -457,10 +464,10 @@ body.no-tabout-dupes header {
 }
 
 .mission-summary {
-  font-family: var(--font-reading);
-  font-size: 0.95rem;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
   color: var(--muted);
-  line-height: 1.5;
+  line-height: 1.45;
   margin-bottom: 8px;
 }
 
@@ -472,7 +479,8 @@ body.no-tabout-dupes header {
 
 /* ---- Tab row — each tab is a full-width row with favicon, title, and actions ---- */
 .page-chip {
-  font-size: 13px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
   color: var(--ink);
   background: transparent;
   padding: 8px 4px;
@@ -640,18 +648,20 @@ body.no-tabout-dupes header {
 
 .mission-page-count {
   font-size: 1.75rem;
-  font-family: var(--font-display);
+  font-family: var(--font-mono);
   font-weight: 500;
   color: var(--ink);
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .mission-page-label {
-  font-size: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
   color: var(--muted);
   text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: 0.06em;
 }
 
 /* ---- Actions row ---- */
@@ -688,7 +698,7 @@ body.no-tabout-dupes header {
 }
 
 .section-action-btn {
-  font-size: 11px;
+  font-size: 0.78rem;
   padding: 4px 10px;
 }
 
@@ -804,19 +814,21 @@ footer {
 }
 
 .stat-num {
-  font-family: var(--font-display);
-  font-size: 2rem;
+  font-family: var(--font-mono);
+  font-size: 1.85rem;
   font-weight: 500;
   color: var(--ink);
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
   transition: all 0.3s;
 }
 
 .stat-label {
-  font-size: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
   text-transform: uppercase;
-  letter-spacing: 1.5px;
+  letter-spacing: 0.08em;
   color: var(--muted);
   margin-top: 4px;
 }
@@ -929,19 +941,19 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
 }
 
 .empty-title {
-  font-family: var(--font-reading);
-  font-size: 1.5rem;
-  font-weight: 400;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
   font-style: normal;
   color: var(--ink);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
 }
 
 .empty-subtitle {
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   color: var(--muted);
   font-weight: 400;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.01em;
 }
 
 
@@ -1160,7 +1172,7 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
 }
 
 .deferred-title {
-  font-size: 13px;
+  font-size: 0.92rem;
   color: var(--ink);
   text-decoration: none;
   display: flex;
@@ -1182,11 +1194,13 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
 }
 
 .deferred-meta {
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
   color: var(--muted);
   margin-top: 2px;
   display: flex;
   gap: 8px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Checked-off item — strikethrough + faded */
@@ -1231,9 +1245,9 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
 
 /* ---- Empty state ---- */
 .deferred-empty {
-  font-size: 13px;
+  font-size: 0.9rem;
   color: var(--muted);
-  font-style: italic;
+  font-style: normal;
   padding: 24px 0;
   text-align: center;
 }
@@ -1277,9 +1291,11 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
 }
 
 .archive-count {
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
   color: var(--muted);
   opacity: 0.7;
+  font-variant-numeric: tabular-nums;
 }
 
 .archive-body {
