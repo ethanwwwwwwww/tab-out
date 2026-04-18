@@ -296,6 +296,7 @@ body.no-tabout-dupes header {
   right: 0;
   height: 3px;
   background: var(--warm-gray);
+  opacity: 0.72;
 }
 
 .mission-card.has-active-bar::before { background: var(--status-active); }
