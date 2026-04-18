@@ -18,16 +18,24 @@
   --status-abandoned: #b35a5a;
   --card-bg: #fffdf9;
   --shadow: rgba(26, 22, 19, 0.06);
+  --font-body: "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --focus-ring: 0 0 0 3px rgba(200, 113, 58, 0.18);
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 body {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   background: var(--paper);
   color: var(--ink);
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
+}
+
+body.app-loading .container {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Subtle paper texture */
@@ -64,8 +72,14 @@ header {
   border-bottom: 1px solid var(--warm-gray);
 }
 
+body.no-tabout-dupes header {
+  margin-bottom: 28px;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
 .header-left h1 {
-  font-family: 'Newsreader', serif;
+  font-family: var(--font-display);
   font-weight: 300;
   font-size: 28px;
   letter-spacing: -0.5px;
@@ -82,7 +96,7 @@ header {
 }
 
 .header-btn {
-  font-family: 'DM Sans', sans-serif;
+  font-family: inherit;
   font-size: 12px;
   font-weight: 500;
   padding: 6px 14px;
@@ -154,7 +168,7 @@ header {
 }
 
 .tab-cleanup-btn {
-  font-family: 'DM Sans', sans-serif;
+  font-family: inherit;
   font-size: 12px;
   font-weight: 600;
   padding: 8px 20px;
@@ -221,7 +235,7 @@ header {
 }
 
 .section-header h2 {
-  font-family: 'Newsreader', serif;
+  font-family: var(--font-display);
   font-weight: 400;
   font-size: 18px;
   font-style: italic;
@@ -245,8 +259,10 @@ header {
 
 /* ---- Mission Cards ---- */
 .missions {
-  columns: 280px;
-  column-gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  align-items: start;
   margin-bottom: 40px;
 }
 
@@ -262,8 +278,7 @@ header {
   cursor: pointer;
   position: relative;
   overflow: hidden;
-  break-inside: avoid;       /* don't split a card across columns */
-  margin-bottom: 12px;       /* vertical spacing (replaces grid gap) */
+  min-width: 0;
 }
 
 /* Colored top border instead of side bar for grid cards */
@@ -307,16 +322,73 @@ header {
 .mission-top {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 6px;
-  flex-wrap: wrap;
+}
+
+.mission-top-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.mission-top-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.mission-top-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.mission-top-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid rgba(200, 113, 58, 0.22);
+  background: rgba(200, 113, 58, 0.05);
+  color: var(--accent-amber);
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.mission-top-close svg {
+  width: 11px;
+  height: 11px;
+}
+
+.mission-top-close:hover {
+  background: rgba(200, 113, 58, 0.1);
+  border-color: rgba(200, 113, 58, 0.42);
+  color: var(--accent-amber);
+  transform: translateY(-1px);
 }
 
 .mission-name {
+  flex: 1;
   font-weight: 600;
   font-size: 15px;
   color: var(--ink);
   letter-spacing: -0.2px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .mission-tag {
@@ -388,6 +460,7 @@ header {
   align-items: center;
   gap: 8px;
   line-height: 1.4;
+  outline: none;
 }
 
 .page-chip:last-child,
@@ -395,12 +468,37 @@ header {
   border-bottom: none;
 }
 
-/* Favicon */
-.chip-favicon {
+/* Favicon wrapper lets us swap between image and local fallback cleanly */
+.chip-favicon-shell {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Favicon */
+.chip-favicon {
+  width: 100%;
+  height: 100%;
   border-radius: 2px;
+  object-fit: cover;
+}
+
+.chip-favicon.is-hidden,
+.chip-favicon-fallback.is-hidden {
+  display: none;
+}
+
+.chip-favicon-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--accent-slate);
+  background: rgba(90, 107, 122, 0.12);
 }
 
 /* Title text — wraps naturally, no truncation */
@@ -460,6 +558,24 @@ header {
   background: rgba(154, 145, 138, 0.1);
 }
 
+.page-chip.clickable:focus-visible,
+.chip-action:focus-visible,
+.mission-top-close:focus-visible,
+.action-btn:focus-visible,
+.header-btn:focus-visible,
+.tab-cleanup-btn:focus-visible,
+.deferred-checkbox:focus-visible,
+.deferred-dismiss:focus-visible,
+.archive-toggle:focus-visible,
+.archive-search:focus-visible,
+.archive-item-title:focus-visible,
+.deferred-title:focus-visible,
+.update-banner-btn:focus-visible,
+.update-banner-dismiss:focus-visible {
+  box-shadow: var(--focus-ring);
+  border-radius: 6px;
+}
+
 .chip-save:hover {
   color: var(--accent-sage);
   background: rgba(90, 122, 98, 0.08);
@@ -479,6 +595,10 @@ header {
   background: rgba(200, 113, 58, 0.04);
 }
 
+.page-chip.clickable:focus-visible {
+  background: rgba(200, 113, 58, 0.07);
+}
+
 /* "+N more" overflow chip */
 .page-chip-overflow {
   font-size: 12px;
@@ -496,7 +616,7 @@ header {
 
 .mission-page-count {
   font-size: 20px;
-  font-family: 'Newsreader', serif;
+  font-family: var(--font-display);
   font-weight: 300;
   color: var(--ink);
   line-height: 1;
@@ -518,7 +638,7 @@ header {
 
 .action-btn {
   font-size: 11px;
-  font-family: 'DM Sans', sans-serif;
+  font-family: inherit;
   font-weight: 500;
   padding: 5px 14px;
   border-radius: 4px;
@@ -591,7 +711,7 @@ header {
   transform: translateX(-50%) translateY(80px);
   background: var(--ink);
   color: var(--paper);
-  font-family: 'DM Sans', sans-serif;
+  font-family: inherit;
   font-size: 13px;
   font-weight: 500;
   padding: 12px 24px;
@@ -637,7 +757,7 @@ footer {
 }
 
 .stat-num {
-  font-family: 'Newsreader', serif;
+  font-family: var(--font-display);
   font-size: 28px;
   font-weight: 300;
   color: var(--ink);
@@ -659,7 +779,7 @@ footer {
 }
 
 .refresh-btn {
-  font-family: 'DM Sans', sans-serif;
+  font-family: inherit;
   font-size: 11px;
   font-weight: 500;
   color: var(--accent-amber);
@@ -680,14 +800,7 @@ header { animation: fadeUp 0.5s ease both; }
 .tab-cleanup-banner { animation: fadeUp 0.5s ease 0.1s both; }
 .nudge-banner { animation: fadeUp 0.5s ease 0.15s both; }
 .active-section .section-header { animation: fadeUp 0.5s ease 0.2s both; }
-.active-section .missions .mission-card:nth-child(1) { animation: fadeUp 0.4s ease 0.25s both; }
-.active-section .missions .mission-card:nth-child(2) { animation: fadeUp 0.4s ease 0.3s both; }
-.active-section .missions .mission-card:nth-child(3) { animation: fadeUp 0.4s ease 0.35s both; }
-.active-section .missions .mission-card:nth-child(4) { animation: fadeUp 0.4s ease 0.4s both; }
 .abandoned-section .section-header { animation: fadeUp 0.5s ease 0.45s both; }
-.abandoned-section .missions .mission-card:nth-child(1) { animation: fadeUp 0.4s ease 0.5s both; }
-.abandoned-section .missions .mission-card:nth-child(2) { animation: fadeUp 0.4s ease 0.55s both; }
-.abandoned-section .missions .mission-card:nth-child(3) { animation: fadeUp 0.4s ease 0.6s both; }
 footer { animation: fadeUp 0.5s ease 0.65s both; }
 
 .deferred-list .deferred-item:nth-child(1) { animation-delay: 0.05s; }
@@ -720,8 +833,8 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
    ================================================================ */
 
 .missions-empty-state {
-  /* Takes the full width — spans all columns */
-  column-span: all;
+  /* Takes the full width across the grid */
+  grid-column: 1 / -1;
 
   display: flex;
   flex-direction: column;
@@ -768,7 +881,7 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
 }
 
 .empty-title {
-  font-family: 'Newsreader', serif;
+  font-family: var(--font-display);
   font-size: 20px;
   font-weight: 400;
   font-style: italic;
@@ -852,7 +965,7 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
 
 /* "Update now" button — small, filled, sage green */
 .update-banner-btn {
-  font-family: 'DM Sans', sans-serif;
+  font-family: inherit;
   font-size: 12px;
   font-weight: 500;
   color: #fff;
@@ -1002,11 +1115,18 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
   font-size: 13px;
   color: var(--ink);
   text-decoration: none;
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   transition: color 0.15s;
+}
+
+.deferred-title .chip-favicon {
+  width: 14px;
+  height: 14px;
 }
 
 .deferred-title:hover {
@@ -1078,7 +1198,7 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
 }
 
 .archive-toggle {
-  font-family: 'DM Sans', sans-serif;
+  font-family: inherit;
   font-size: 12px;
   font-weight: 500;
   color: var(--muted);
@@ -1119,7 +1239,7 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
 }
 
 .archive-search {
-  font-family: 'DM Sans', sans-serif;
+  font-family: inherit;
   font-size: 12px;
   width: 100%;
   padding: 8px 12px;
@@ -1174,4 +1294,25 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
   color: var(--muted);
   opacity: 0.6;
   flex-shrink: 0;
+}
+
+.confetti-piece {
+  position: fixed;
+  width: 9px;
+  height: 14px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 120;
+  animation: confettiBurst 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes confettiBurst {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(var(--confetti-x), var(--confetti-y), 0) rotate(var(--confetti-rotate)) scale(0.7);
+  }
 }
