@@ -1450,7 +1450,7 @@ async function renderStaticDashboard() {
         </svg>
         Merge & sort tabs
       </button>
-      <button class="header-btn section-action-btn" data-action="close-all-open-tabs" title="Close all ${realTabs.length} tabs">
+      <button class="header-btn section-action-btn close-tabs-btn" data-action="close-all-open-tabs" title="Close all ${realTabs.length} tabs">
         ${ICONS.close}
         Close all ${realTabs.length} tabs
       </button>
