@@ -7,6 +7,10 @@
    SVG ICON STRINGS
    ---------------------------------------------------------------- */
 const ICONS = {
+  merge:   `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 8.25V6a2.25 2.25 0 0 0-2.25-2.25H6A2.25 2.25 0 0 0 3.75 6v8.25a2.25 2.25 0 0 0 2.25 2.25h2.25m8.25-8.25V6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v8.25a2.25 2.25 0 0 1-2.25 2.25h-2.25m-8.25-6h10.5" /></svg>`,
+  groups:  `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" /></svg>`,
+  clock:   `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>`,
+  gear:    `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75" /></svg>`,
   tabs:    `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8.25V18a2.25 2.25 0 0 0 2.25 2.25h13.5A2.25 2.25 0 0 0 21 18V8.25m-18 0V6a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 6v2.25m-18 0h18" /></svg>`,
   close:   `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>`,
   archive: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5m6 4.125l2.25 2.25m0 0l2.25 2.25M12 13.875l2.25-2.25M12 13.875l-2.25 2.25M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" /></svg>`,
@@ -378,6 +382,7 @@ function renderParkedItem(entry) {
   const id = escapeHtml(entry.id);
   const label = escapeHtml(entry.label || 'Parked tabs');
   const n = entry.tabs.length;
+  const windowCount = entry.windows?.length || 0;
   const icons = entry.tabs.slice(0, 6).map(t => renderFavicon(t.url, t.favIconUrl, t.title || '')).join('');
   const titles = escapeHtml(entry.tabs.map(t => t.title || t.url).join('\n'));
   return `
@@ -386,10 +391,10 @@ function renderParkedItem(entry) {
         <div class="parked-label">${label}</div>
         <div class="parked-meta">
           <span class="parked-icons">${icons}</span>
-          <span>${n} tab${n !== 1 ? 's' : ''} · ${escapeHtml(timeAgo(entry.savedAt))}</span>
+          <span>${windowCount > 1 ? `${windowCount} windows · ` : ''}${n} tab${n !== 1 ? 's' : ''} · ${escapeHtml(timeAgo(entry.savedAt))}</span>
         </div>
       </div>
-      <button class="action-btn" data-action="restore-parked" data-parked-id="${id}" title="Reopen in a new window">Reopen</button>
+      <button class="action-btn" data-action="restore-parked" data-parked-id="${id}" title="${windowCount > 1 ? `Reopen its ${windowCount} windows` : 'Reopen in a new window'}">Reopen</button>
       <button class="deferred-dismiss" data-action="dismiss-parked" data-parked-id="${id}" title="Dismiss">
         ${ICONS.close}
       </button>
@@ -620,9 +625,6 @@ async function renderStaticDashboard() {
     if (openTabsSectionTitle) openTabsSectionTitle.textContent = 'Open tabs';
     const groupNoun   = inTopicMode ? 'topic' : 'domain';
     const extraCount  = countExtraTabs();
-    // Each window's visible tab can't be discarded, so only count the rest
-    const awakeCount  = realTabs.filter(t => !t.active && !t.discarded).length;
-    const staleCount  = realTabs.filter(isStaleTab).length;
     openTabsSectionCount.innerHTML = `
       <div class="mode-toggle" role="group" aria-label="Group tabs by">
         <button class="mode-toggle-btn${inTopicMode ? '' : ' is-active'}" data-action="set-grouping-mode" data-mode="domain" aria-pressed="${!inTopicMode}">Domains</button>
@@ -639,21 +641,9 @@ async function renderStaticDashboard() {
           ${ICONS.close}
           Close ${extraCount} extra${extraCount !== 1 ? 's' : ''}
         </button>` : ''}
-      ${staleCount > 0 ? `
-        <button class="header-btn section-action-btn" data-action="close-stale-tabs" title="Close tabs you haven't looked at in ${settings.staleDays}+ days">
-          ${ICONS.moon}
-          Close ${staleCount} idle ${settings.staleDays}d+
-        </button>` : ''}
-      ${awakeCount > 0 ? `
-        <button class="header-btn section-action-btn" data-action="sleep-all-tabs" title="Free memory: unload every tab you're not looking at (they reload when clicked)">
-          ${ICONS.moon}
-          Sleep ${awakeCount} tab${awakeCount !== 1 ? 's' : ''}
-        </button>` : ''}
-      <button class="header-btn section-action-btn" data-action="merge-all-windows" title="Merge all tabs into this window and group by domain">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 8.25V6a2.25 2.25 0 0 0-2.25-2.25H6A2.25 2.25 0 0 0 3.75 6v8.25a2.25 2.25 0 0 0 2.25 2.25h2.25m8.25-8.25V6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v8.25a2.25 2.25 0 0 1-2.25 2.25h-2.25m-8.25-6h10.5" />
-        </svg>
-        Merge & sort tabs
+      <button class="header-btn section-action-btn" data-action="open-header-menu" aria-haspopup="menu" title="More actions">
+        ${ICONS.more}
+        More
       </button>
       <button class="header-btn section-action-btn close-tabs-btn" data-action="close-all-open-tabs" title="Close all ${realTabs.length} tabs">
         ${ICONS.close}

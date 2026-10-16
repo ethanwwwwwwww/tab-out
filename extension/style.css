@@ -1946,3 +1946,9 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
   transform: translateX(14px);
 }
 
+.card-menu-divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--warm-gray);
+}
+

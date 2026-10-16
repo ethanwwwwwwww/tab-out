@@ -29,6 +29,7 @@ async function fetchOpenTabs() {
       favIconUrl: t.favIconUrl || '',
       discarded:  !!t.discarded,
       pinned:     !!t.pinned,
+      groupId:    Number.isInteger(t.groupId) ? t.groupId : -1,
       lastAccessed: Number.isFinite(t.lastAccessed) ? t.lastAccessed : null,
       // Flag Tab Out's own pages so we can detect duplicate new tabs
       isTabOut:   t.url === newtabUrl || t.url === 'chrome://newtab/',
@@ -412,9 +413,96 @@ async function restoreParkedGroup(id) {
   const entry = parked.find(p => p.id === id);
   if (!entry) return null;
 
-  await chrome.windows.create({ url: entry.tabs.map(t => t.url), focused: true });
+  // A parked session remembers its windows; a parked card is one window
+  const windows = entry.windows?.length ? entry.windows : [entry.tabs];
+  for (const tabs of windows) {
+    await chrome.windows.create({ url: tabs.map(t => t.url), focused: true });
+  }
   await setLocalStorageValues({ parked: parked.filter(p => p.id !== id) });
   return entry;
+}
+
+/**
+ * parkAllWindows()
+ *
+ * "End of day": saves every open tab (by window) as one parked session,
+ * then closes them. Pinned tabs and this dashboard stay open.
+ * Returns { tabCount, windowCount }.
+ */
+async function parkAllWindows() {
+  await fetchOpenTabs();
+  const tabs = getRealTabs().filter(t => !t.pinned);
+  if (tabs.length === 0) return { tabCount: 0, windowCount: 0 };
+
+  const byWindow = new Map();
+  for (const tab of tabs) {
+    if (!byWindow.has(tab.windowId)) byWindow.set(tab.windowId, []);
+    byWindow.get(tab.windowId).push({ url: tab.url, title: tab.title || tab.url, favIconUrl: tab.favIconUrl || '' });
+  }
+  const windows = [...byWindow.values()];
+  const when = new Date().toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+  const parked = await getLocalStorageValue('parked', []);
+  parked.unshift({
+    id:      globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+    label:   `Session · ${when}`,
+    savedAt: new Date().toISOString(),
+    tabs:    windows.flat(),
+    windows,
+  });
+  const saved = await setLocalStorageValues({ parked });
+  if (!saved) return { tabCount: 0, windowCount: 0 };
+
+  await closeTabsByIds(tabs.map(t => t.id));
+  return { tabCount: tabs.length, windowCount: windows.length };
+}
+
+/* ----------------------------------------------------------------
+   CHROME TAB GROUPS — turn cards into native, colored tab groups
+   ---------------------------------------------------------------- */
+
+const TAB_GROUP_COLORS = ['blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'orange', 'grey'];
+
+/**
+ * applyChromeTabGroups(groups)
+ *
+ * Creates one Chrome tab group per card (2+ tabs) in the current window,
+ * titled like the card and laid out in card order. Tabs from other
+ * windows move here; pinned tabs can't be grouped and are skipped.
+ * Returns the number of groups created.
+ */
+async function applyChromeTabGroups(groups) {
+  const currentWindow = await chrome.windows.getCurrent();
+  const live = new Map((await chrome.tabs.query({})).map(t => [t.id, t]));
+  let created = 0;
+
+  for (const group of groups) {
+    const ids = group.tabs.map(t => t.id).filter(id => live.has(id) && !live.get(id).pinned);
+    if (ids.length < 2) continue;
+    try {
+      const groupId = await chrome.tabs.group({ tabIds: ids, createProperties: { windowId: currentWindow.id } });
+      await chrome.tabGroups.update(groupId, {
+        title: getGroupLabel(group),
+        color: TAB_GROUP_COLORS[created % TAB_GROUP_COLORS.length],
+        collapsed: false,
+      });
+      await chrome.tabGroups.move(groupId, { index: -1 });
+      created++;
+    } catch (err) {
+      console.warn('[tab-out] Could not create tab group:', getGroupLabel(group), err);
+    }
+  }
+
+  await fetchOpenTabs();
+  return created;
+}
+
+/** Ungroups every tab in every window. Returns how many tabs were ungrouped. */
+async function removeChromeTabGroups() {
+  const ids = (await chrome.tabs.query({})).filter(t => Number.isInteger(t.groupId) && t.groupId !== -1).map(t => t.id);
+  if (ids.length > 0) await chrome.tabs.ungroup(ids);
+  await fetchOpenTabs();
+  return ids.length;
 }
 
 async function dismissParkedGroup(id) {

@@ -19,22 +19,18 @@ function hideCardMenu() {
   const menu = document.getElementById('cardMenu');
   if (menu && !menu.hidden) {
     menu.hidden = true;
-    document.querySelector('[data-action="open-card-menu"][aria-expanded="true"]')?.setAttribute('aria-expanded', 'false');
+    document.querySelector('[aria-haspopup="menu"][aria-expanded="true"]')?.setAttribute('aria-expanded', 'false');
   }
 }
 
-function showCardMenu(anchorEl) {
-  const menu = document.getElementById('cardMenu');
-  const group = findGroupById(anchorEl.dataset.domainId);
-  if (!menu || !group) return;
+const menuItem = (action, icon, label, extra = '') =>
+  `<button class="card-menu-item" role="menuitem" data-action="${action}"${extra}>${icon}<span>${label}</span></button>`;
 
-  const id = escapeHtml(anchorEl.dataset.domainId);
-  const n = group.tabs.length;
-  const s = n !== 1 ? 's' : '';
-  menu.innerHTML = `
-    <button class="card-menu-item" role="menuitem" data-action="copy-group-links" data-domain-id="${id}">${ICONS.copy}<span>Copy ${n} link${s} as Markdown</span></button>
-    <button class="card-menu-item" role="menuitem" data-action="sleep-group" data-domain-id="${id}">${ICONS.moon}<span>Sleep ${n} tab${s} (free memory)</span></button>
-    <button class="card-menu-item" role="menuitem" data-action="park-group" data-domain-id="${id}">${ICONS.archive}<span>Park group &amp; close</span></button>`;
+/** Shows the shared popover menu under anchorEl with the given items. */
+function showMenu(anchorEl, itemsHtml) {
+  const menu = document.getElementById('cardMenu');
+  if (!menu) return;
+  menu.innerHTML = itemsHtml;
 
   const rect = anchorEl.getBoundingClientRect();
   menu.hidden = false;
@@ -43,6 +39,46 @@ function showCardMenu(anchorEl) {
   menu.style.left = `${Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8))}px`;
   anchorEl.setAttribute('aria-expanded', 'true');
   menu.querySelector('button')?.focus();
+}
+
+function showCardMenu(anchorEl) {
+  const group = findGroupById(anchorEl.dataset.domainId);
+  if (!group) return;
+
+  const id = ` data-domain-id="${escapeHtml(anchorEl.dataset.domainId)}"`;
+  const n = group.tabs.length;
+  const s = n !== 1 ? 's' : '';
+  showMenu(anchorEl, [
+    menuItem('copy-group-links', ICONS.copy, `Copy ${n} link${s} as Markdown`, id),
+    menuItem('sleep-group', ICONS.moon, `Sleep ${n} tab${s} (free memory)`, id),
+    menuItem('park-group', ICONS.archive, 'Park group &amp; close', id),
+  ].join(''));
+}
+
+/**
+ * showHeaderMenu(anchorEl)
+ *
+ * Less frequent whole-browser actions, with live counts.
+ */
+function showHeaderMenu(anchorEl) {
+  const realTabs   = getRealTabs();
+  // Each window's visible tab can't be discarded, so only count the rest
+  const awakeCount = realTabs.filter(t => !t.active && !t.discarded).length;
+  const staleCount = realTabs.filter(isStaleTab).length;
+  const hasGroups  = openTabs.some(t => t.groupId !== -1);
+  const multi      = domainGroups.filter(g => g.tabs.length >= 2).length;
+  const plural     = (n, word) => `${n} ${word}${n !== 1 ? 's' : ''}`;
+
+  showMenu(anchorEl, [
+    menuItem('apply-tab-groups', ICONS.groups, `Organize into Chrome tab groups (${plural(multi, 'group')})`),
+    hasGroups ? menuItem('remove-tab-groups', ICONS.groups, 'Remove Chrome tab groups') : '',
+    menuItem('merge-all-windows', ICONS.merge, 'Merge all windows &amp; sort'),
+    awakeCount > 0 ? menuItem('sleep-all-tabs', ICONS.moon, `Sleep ${plural(awakeCount, 'tab')}`) : '',
+    staleCount > 0 ? menuItem('close-stale-tabs', ICONS.clock, `Close ${plural(staleCount, 'tab')} idle ${settings.staleDays}d+`) : '',
+    menuItem('park-all-windows', ICONS.archive, 'Park everything &amp; close (end of day)'),
+    '<div class="card-menu-divider" role="separator"></div>',
+    menuItem('open-settings', ICONS.gear, 'Settings…'),
+  ].join(''));
 }
 
 /* ----------------------------------------------------------------

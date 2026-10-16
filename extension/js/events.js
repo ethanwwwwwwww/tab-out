@@ -15,7 +15,7 @@ document.addEventListener('click', async (e) => {
   // Walk up the DOM to find the nearest element with data-action
   const actionEl = e.target.closest('[data-action]');
   const action = actionEl?.dataset.action;
-  if (action !== 'open-card-menu') hideCardMenu();
+  if (action !== 'open-card-menu' && action !== 'open-header-menu') hideCardMenu();
   if (!actionEl) return;
 
   // ---- Settings ----
@@ -51,6 +51,42 @@ document.addEventListener('click', async (e) => {
     const isOpen = actionEl.getAttribute('aria-expanded') === 'true';
     hideCardMenu();
     if (!isOpen) showCardMenu(actionEl);
+    return;
+  }
+
+  if (action === 'open-header-menu') {
+    e.stopPropagation();
+    const isOpen = actionEl.getAttribute('aria-expanded') === 'true';
+    hideCardMenu();
+    if (!isOpen) showHeaderMenu(actionEl);
+    return;
+  }
+
+  // ---- Chrome tab groups ----
+  if (action === 'apply-tab-groups') {
+    const created = await applyChromeTabGroups(domainGroups);
+    showToast(created > 0
+      ? `Created ${created} Chrome tab group${created !== 1 ? 's' : ''} in this window`
+      : 'No cards with 2+ tabs to group');
+    await renderDashboard();
+    return;
+  }
+
+  if (action === 'remove-tab-groups') {
+    const ungrouped = await removeChromeTabGroups();
+    showToast(`Ungrouped ${ungrouped} tab${ungrouped !== 1 ? 's' : ''}`);
+    await renderDashboard();
+    return;
+  }
+
+  // ---- End of day: park every window ----
+  if (action === 'park-all-windows') {
+    const { tabCount, windowCount } = await parkAllWindows();
+    if (tabCount > 0) {
+      celebrateClose(null);
+      showToast(`Parked ${tabCount} tab${tabCount !== 1 ? 's' : ''} from ${windowCount} window${windowCount !== 1 ? 's' : ''}. See you tomorrow.`);
+    }
+    await renderDashboard();
     return;
   }
 

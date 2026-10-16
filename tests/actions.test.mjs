@@ -59,7 +59,8 @@ test('sleep all skips each window\'s visible tab', async () => {
   const tabs = await h.sw.evaluate(() => chrome.tabs.query({}));
   const expected = tabs.filter(t => !t.active && t.url.startsWith('http')).map(t => t.id).sort();
 
-  await page.click('[data-action="sleep-all-tabs"]');
+  await page.click('[data-action="open-header-menu"]');
+  await page.click('#cardMenu [data-action="sleep-all-tabs"]');
   await sleep(400);
   const discarded = (await page.evaluate(() => window.__discarded)).sort();
   assert.deepEqual(discarded, expected);
@@ -88,5 +89,51 @@ test('card menu: copy links, park the group, reopen it', async () => {
   await sleep(800);
   const windows = await h.sw.evaluate(() => chrome.windows.getAll({ populate: true }));
   assert.ok(windows.some(w => w.tabs.length === 2 && w.tabs.every(t => t.url.includes('foo.com'))));
+  assert.deepEqual(h.errors, []);
+});
+
+test('organize cards into Chrome tab groups, then remove them', async () => {
+  h = await launch();
+  await h.openTabs(['foo.com/a', 'foo.com/b', 'bar.io/c', 'bar.io/d', 'solo.dev/e']);
+  await h.sw.evaluate(() => chrome.windows.create({ url: 'http://foo.com/z' }));   // another window
+  const page = await h.dashboard();
+
+  await page.click('[data-action="open-header-menu"]');
+  await page.click('#cardMenu [data-action="apply-tab-groups"]');
+  await sleep(800);
+  const groups = await h.sw.evaluate(async () => {
+    const groups = await chrome.tabGroups.query({});
+    const tabs = await chrome.tabs.query({});
+    return groups.map(g => ({ title: g.title, windowId: g.windowId, tabs: tabs.filter(t => t.groupId === g.id).map(t => t.url) }));
+  });
+  assert.deepEqual(groups.map(g => g.title).sort(), ['Bar', 'Foo']);
+  assert.equal(groups.find(g => g.title === 'Foo').tabs.length, 3, 'tab from the other window joins its group');
+  assert.equal(new Set(groups.map(g => g.windowId)).size, 1);
+
+  await page.click('[data-action="open-header-menu"]');
+  await page.click('#cardMenu [data-action="remove-tab-groups"]');
+  await sleep(500);
+  assert.equal((await h.sw.evaluate(() => chrome.tabGroups.query({}))).length, 0);
+  assert.deepEqual(h.errors, []);
+});
+
+test('park everything keeps windows apart and restores them', async () => {
+  h = await launch();
+  await h.openTabs(['foo.com/a', 'bar.io/b']);
+  await h.sw.evaluate(() => chrome.windows.create({ url: ['http://qux.org/c', 'http://qux.org/d'] }));
+  const page = await h.dashboard();
+
+  await page.click('[data-action="open-header-menu"]');
+  await page.click('#cardMenu [data-action="park-all-windows"]');
+  await sleep(800);
+  assert.deepEqual(await h.tabUrls(), ['TABOUT']);
+  assert.match(await page.innerText('#parkedList'), /Session[\s\S]*2 windows · 4 tabs/);
+
+  await page.click('[data-action="restore-parked"]');
+  await sleep(1200);
+  const windows = await h.sw.evaluate(() => chrome.windows.getAll({ populate: true }));
+  const restored = windows.map(w => w.tabs.map(t => t.url.replace('http://', '')).sort().join(',')).sort();
+  assert.ok(restored.includes('bar.io/b,foo.com/a'), restored.join(' | '));
+  assert.ok(restored.includes('qux.org/c,qux.org/d'), restored.join(' | '));
   assert.deepEqual(h.errors, []);
 });
