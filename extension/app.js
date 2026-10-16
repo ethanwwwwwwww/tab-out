@@ -370,6 +370,46 @@ async function mergeAndSortTabsToCurrentWindow() {
 }
 
 /**
+ * moveTabsToNewWindow(tabIds)
+ *
+ * Opens a new window containing exactly the given tabs, sorted by the
+ * same normalized URL key used by "Merge & sort". Returns the number
+ * of tabs that ended up in the new window.
+ */
+async function moveTabsToNewWindow(tabIds) {
+  const ids = [...new Set((tabIds || []).filter(id => Number.isInteger(id)))];
+  if (ids.length === 0) return 0;
+
+  const liveTabs = (await chrome.tabs.query({})).filter(t => ids.includes(t.id));
+  if (liveTabs.length === 0) return 0;
+
+  liveTabs.sort((a, b) => {
+    const aKey = getSortableTabUrlKey(a.url);
+    const bKey = getSortableTabUrlKey(b.url);
+    if (aKey !== bKey) return aKey.localeCompare(bKey);
+    return a.id - b.id;
+  });
+
+  // Create the window with the first tab so no stray blank tab is left behind
+  const [firstTab, ...restTabs] = liveTabs;
+  const newWindow = await chrome.windows.create({ tabId: firstTab.id, focused: true });
+
+  let movedCount = 1;
+  for (const tab of restTabs) {
+    try {
+      await chrome.tabs.move(tab.id, { windowId: newWindow.id, index: -1 });
+      movedCount++;
+    } catch (err) {
+      console.warn('[tab-out] Could not move tab to new window:', tab.url, err);
+    }
+  }
+
+  await chrome.tabs.update(firstTab.id, { active: true });
+  await fetchOpenTabs();
+  return movedCount;
+}
+
+/**
  * focusTab(url)
  *
  * Switches Chrome to the tab with the given URL (exact match first,
@@ -970,6 +1010,7 @@ const ICONS = {
   tabs:    `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8.25V18a2.25 2.25 0 0 0 2.25 2.25h13.5A2.25 2.25 0 0 0 21 18V8.25m-18 0V6a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 6v2.25m-18 0h18" /></svg>`,
   close:   `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>`,
   archive: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5m6 4.125l2.25 2.25m0 0l2.25 2.25M12 13.875l2.25-2.25M12 13.875l-2.25 2.25M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" /></svg>`,
+  newWindow: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" /></svg>`,
   focus:   `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25" /></svg>`,
 };
 
@@ -1152,6 +1193,17 @@ function renderDomainCard(group) {
       ${ICONS.close}
     </button>`;
 
+  const newWindowButton = `
+    <button
+      class="mission-top-close mission-top-window"
+      data-action="move-domain-to-window"
+      data-domain-id="${stableId}"
+      title="Move ${tabCount} tab${tabCount !== 1 ? 's' : ''} to a new window"
+      aria-label="Move ${tabCount} tab${tabCount !== 1 ? 's' : ''} in ${safeGroupLabel} to a new window"
+    >
+      ${ICONS.newWindow}
+    </button>`;
+
   return `
     <div class="mission-card domain-card ${hasDupes ? 'has-amber-bar' : 'has-neutral-bar'}" data-domain-id="${stableId}">
       <div class="status-bar"></div>
@@ -1165,7 +1217,10 @@ function renderDomainCard(group) {
               </div>
             </div>
           </div>
-          ${closeGroupButton}
+          <div class="mission-top-buttons">
+            ${newWindowButton}
+            ${closeGroupButton}
+          </div>
         </div>
         <div class="mission-pages">${pageChips}</div>
         ${actionsHtml ? `<div class="actions">${actionsHtml}</div>` : ''}
@@ -1678,6 +1733,22 @@ document.addEventListener('click', async (e) => {
     const groupLabel = group.domain === '__landing-pages__' ? 'Homepages' : (group.label || friendlyDomain(group.domain));
     celebrateClose(card || actionEl);
     showToast(`Closed ${group.tabs.length} tab${group.tabs.length !== 1 ? 's' : ''} from ${groupLabel}`);
+    await renderDashboard();
+    return;
+  }
+
+  // ---- Move all tabs in a domain group to a new window ----
+  if (action === 'move-domain-to-window') {
+    const domainId = actionEl.dataset.domainId;
+    const group    = domainGroups.find(g => {
+      return 'domain-' + g.domain.replace(/[^a-z0-9]/g, '-') === domainId;
+    });
+    if (!group) return;
+
+    const movedCount = await moveTabsToNewWindow(group.tabs.map(t => t.id));
+    if (movedCount === 0) return;
+    const groupLabel = group.domain === '__landing-pages__' ? 'Homepages' : (group.label || friendlyDomain(group.domain));
+    showToast(`Moved ${movedCount} tab${movedCount !== 1 ? 's' : ''} from ${groupLabel} to a new window`);
     await renderDashboard();
     return;
   }

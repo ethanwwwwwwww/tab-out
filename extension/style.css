@@ -398,6 +398,25 @@ body.no-tabout-dupes header {
   transform: translateY(-1px);
 }
 
+.mission-top-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.mission-top-window {
+  border-color: var(--warm-gray);
+  background: transparent;
+  color: var(--muted);
+}
+
+.mission-top-window:hover {
+  background: rgba(26, 22, 19, 0.04);
+  border-color: var(--muted);
+  color: var(--ink);
+}
+
 .mission-name {
   flex: 1;
   font-family: var(--font-display);
