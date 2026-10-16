@@ -44,7 +44,8 @@ test('filters, moves the selection and closes the selected tab', async () => {
   await sleep(600);
   s = await state();
   assert.equal(s.open, true);
-  assert.equal(s.items.length, 1);
+  // The closed tab stays findable, now as "Recently closed"
+  assert.deepEqual(s.items.map(i => /Recently closed/.test(i.text)), [false, true]);
   assert.ok(!(await h.tabUrls()).includes('arxiv.org/abs/2608.27454'));
 });
 
@@ -65,5 +66,42 @@ test('clicking the backdrop closes it', async () => {
   await page.keyboard.press('Meta+k');
   await page.mouse.click(20, 980);
   assert.equal((await state()).open, false);
+  assert.deepEqual(h.errors, []);
+});
+
+test('finds recently closed and saved tabs, and runs "> commands"', async () => {
+  // Close one tab so it shows up under "Recently closed"; save another for later
+  await h.sw.evaluate(async () => {
+    const [foo] = await chrome.tabs.query({ url: 'http://foo.com/*' });
+    await chrome.tabs.remove(foo.id);
+    await chrome.storage.local.set({ deferred: [{ id: 's1', url: 'http://saved.dev/read', title: 'Read me later', savedAt: new Date().toISOString(), completed: false, dismissed: false }] });
+  });
+  await page.bringToFront();
+  await page.keyboard.press('Meta+k');
+  await page.keyboard.type('pasta');
+  await sleep(400);
+  let s = await state();
+  assert.equal(s.items.length, 1);
+  assert.match(s.items[0].text, /Best pasta recipe.*Recently closed/);
+  await page.keyboard.press('Enter');
+  await sleep(800);
+  assert.ok((await h.tabUrls()).includes('foo.com/r'), 'restored from the session');
+
+  await page.bringToFront();
+  await page.keyboard.press('Meta+k');
+  await page.keyboard.type('read me');
+  await sleep(300);
+  s = await state();
+  assert.match(s.items[0].text, /Read me later.*Saved for later/);
+  await page.keyboard.press('Escape');
+
+  await page.keyboard.press('Meta+k');
+  await page.keyboard.type('>settings');
+  s = await state();
+  assert.deepEqual(s.items.map(i => i.text), ['› Settings Command']);
+  await page.keyboard.press('Enter');
+  await sleep(300);
+  assert.equal(await page.isVisible('#settings'), true);
+  await page.keyboard.press('Escape');
   assert.deepEqual(h.errors, []);
 });

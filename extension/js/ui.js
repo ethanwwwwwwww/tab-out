@@ -57,7 +57,8 @@ function playCloseSound() {
 }
 
 function burstConfetti(originEl) {
-  const rect = originEl?.getBoundingClientRect?.() || null;
+  // Detached elements (palette commands) burst from the middle of the screen
+  const rect = originEl?.isConnected ? originEl.getBoundingClientRect() : null;
   const originX = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
   const originY = rect ? rect.top + Math.min(rect.height / 2, 24) : window.innerHeight / 2;
   const colors = ['#d97757', '#5a7a62', '#b8892e', '#5a6b7a', '#b35a5a'];

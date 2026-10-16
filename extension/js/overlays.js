@@ -96,17 +96,49 @@ function isStaleTab(tab) {
 
 const PALETTE_MAX_RESULTS = 60;
 
+// Saved / parked / recently closed tabs, loaded when the palette opens
+let paletteExtras = [];
+
+/**
+ * PALETTE_COMMANDS — what "> …" in the palette can run. Each one is the
+ * same data-action a button would trigger (see handleAction in events.js).
+ */
+const PALETTE_COMMANDS = [
+  { action: 'close-all-extras',    label: 'Close duplicate tabs',            keywords: 'extras dedupe' },
+  { action: 'sleep-all-tabs',      label: 'Sleep all tabs',                  keywords: 'memory discard free' },
+  { action: 'close-stale-tabs',    label: 'Close idle tabs',                 keywords: 'stale old' },
+  { action: 'merge-all-windows',   label: 'Merge all windows & sort',        keywords: 'combine' },
+  { action: 'apply-tab-groups',    label: 'Organize into Chrome tab groups', keywords: 'native group color' },
+  { action: 'remove-tab-groups',   label: 'Remove Chrome tab groups',        keywords: 'ungroup' },
+  { action: 'park-all-windows',    label: 'Park everything & close',         keywords: 'end of day session save' },
+  { action: 'set-grouping-mode',   label: 'Group by domain',                 keywords: 'sites view', data: { mode: 'domain' } },
+  { action: 'set-grouping-mode',   label: 'Group by topic (Gemini Nano)',    keywords: 'ai view', data: { mode: 'topic' } },
+  { action: 'regroup-topics',      label: 'Regroup topics',                  keywords: 'ai refresh' },
+  { action: 'open-settings',       label: 'Settings',                        keywords: 'preferences dark theme' },
+  { action: 'close-all-open-tabs', label: 'Close all tabs',                  keywords: 'everything' },
+];
+
 function isPaletteOpen() {
   const palette = document.getElementById('palette');
   return !!palette && !palette.hidden;
 }
 
+/** Card-style display title for any tab-like { url, title }. */
+function getPaletteLabel(url, title) {
+  let hostname = '';
+  try { hostname = new URL(url).hostname.replace(/^www\./, ''); } catch {}
+  const cleaned = cleanTitle(smartTitle(stripTitleNoise(title || ''), url), hostname) || url;
+  // Same display as the cards: "owner/repo — description", paper titles without "[id]"
+  const parts = getTitleParts(cleaned, url);
+  return { label: parts.secondary ? `${parts.primary} — ${parts.secondary}` : parts.primary, hostname };
+}
+
 /**
- * getPaletteItems()
+ * getOpenTabItems()
  *
  * Every open tab once, in card order, with the text we match against.
  */
-function getPaletteItems() {
+function getOpenTabItems() {
   const items = [];
   const seen = new Set();
   for (const group of domainGroups) {
@@ -114,17 +146,14 @@ function getPaletteItems() {
     for (const tab of group.tabs) {
       if (seen.has(tab.id)) continue;
       seen.add(tab.id);
-      let hostname = '';
-      try { hostname = new URL(tab.url).hostname.replace(/^www\./, ''); } catch {}
-      const cleaned = cleanTitle(smartTitle(stripTitleNoise(tab.title || ''), tab.url), hostname) || tab.url;
-      // Same display as the cards: "owner/repo description", paper titles without "[id]"
-      const parts = getTitleParts(cleaned, tab.url);
-      const label = parts.secondary ? `${parts.primary} — ${parts.secondary}` : parts.primary;
+      const { label, hostname } = getPaletteLabel(tab.url, tab.title);
       items.push({
+        kind: 'open',
         tab,
+        url: tab.url,
+        favIconUrl: tab.favIconUrl,
         label,
-        hostname,
-        groupLabel,
+        meta: hostname && hostname !== groupLabel ? `${groupLabel} · ${hostname}` : groupLabel,
         haystack: `${tab.title || ''} ${label} ${tab.url || ''} ${groupLabel}`.toLowerCase(),
       });
     }
@@ -133,35 +162,90 @@ function getPaletteItems() {
 }
 
 /**
+ * loadPaletteExtras()
+ *
+ * Tabs that aren't open but are worth finding: saved for later, parked,
+ * and recently closed. Anything that's open right now is left out.
+ */
+async function loadPaletteExtras() {
+  // Live list: openTabs may lag behind a tab that was just closed
+  const openUrls = new Set((await chrome.tabs.query({})).map(t => t.url));
+  const extras = [];
+  const add = (kind, url, title, favIconUrl, meta, extra = {}) => {
+    if (!url || openUrls.has(url) || isTabOutPageUrl(url)) return;
+    openUrls.add(url);
+    const { label } = getPaletteLabel(url, title);
+    extras.push({ kind, url, favIconUrl, label, meta, haystack: `${title || ''} ${label} ${url} ${meta}`.toLowerCase(), ...extra });
+  };
+
+  try {
+    const { active, archived } = await getSavedTabs();
+    for (const item of [...active, ...archived]) add('saved', item.url, item.title, item.favIconUrl, item.completed ? 'Archive' : 'Saved for later');
+    for (const entry of await getLocalStorageValue('parked', [])) {
+      for (const tab of entry.tabs) add('parked', tab.url, tab.title, tab.favIconUrl, `Parked · ${entry.label}`);
+    }
+    const sessions = await chrome.sessions.getRecentlyClosed({ maxResults: chrome.sessions.MAX_SESSION_RESULTS });
+    for (const session of sessions) {
+      for (const tab of session.tab ? [session.tab] : (session.window?.tabs || [])) {
+        add('closed', tab.url, tab.title, tab.favIconUrl, 'Recently closed', { sessionId: tab.sessionId });
+      }
+    }
+  } catch (err) {
+    console.warn('[tab-out] Could not load palette extras:', err);
+  }
+  paletteExtras = extras;
+}
+
+/** "> query" lists commands instead of tabs. */
+function getCommandItems(query) {
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return PALETTE_COMMANDS
+    .filter(cmd => terms.every(t => `${cmd.label} ${cmd.keywords}`.toLowerCase().includes(t)))
+    .map(cmd => ({ kind: 'command', command: cmd, label: cmd.label, meta: 'Command' }));
+}
+
+/**
  * renderPalette()
  *
- * Filters tabs by every word of the query (title, URL or group name)
- * and paints the result list with the current selection.
+ * Filters by every word of the query (title, URL or group name) and paints
+ * the result list. Open tabs come first; saved, parked and recently closed
+ * tabs follow once you type something. "> …" switches to commands.
  */
 function renderPalette() {
   const list = document.getElementById('paletteResults');
   const meta = document.getElementById('paletteMeta');
   if (!list) return;
 
-  const terms = tabSearchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = getPaletteItems().filter(item => terms.every(t => item.haystack.includes(t)));
+  const query = tabSearchQuery.trim();
+  const commandMode = query.startsWith('>');
+  let matches;
+  if (commandMode) {
+    matches = getCommandItems(query.slice(1));
+  } else {
+    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const pool = terms.length > 0 ? [...getOpenTabItems(), ...paletteExtras] : getOpenTabItems();
+    matches = pool.filter(item => terms.every(t => item.haystack.includes(t)));
+  }
   paletteResults = matches.slice(0, PALETTE_MAX_RESULTS);
   tabSearchIndex = Math.min(Math.max(tabSearchIndex, 0), Math.max(paletteResults.length - 1, 0));
 
   list.innerHTML = paletteResults.map((item, i) => {
-    const safeLabel = escapeHtml(item.label);
-    return `<div class="palette-item${i === tabSearchIndex ? ' is-selected' : ''}" role="option" aria-selected="${i === tabSearchIndex}" data-action="palette-open" data-index="${i}">
-        ${renderFavicon(item.tab.url, item.tab.favIconUrl, item.label)}
-        <span class="palette-item-title">${safeLabel}</span>
-        <span class="palette-item-meta">${escapeHtml(item.groupLabel)}${item.hostname && item.hostname !== item.groupLabel ? ` · ${escapeHtml(item.hostname)}` : ''}</span>
+    const icon = item.kind === 'command'
+      ? `<span class="palette-command-icon">›</span>`
+      : renderFavicon(item.url, item.favIconUrl, item.label);
+    return `<div class="palette-item palette-kind-${item.kind}${i === tabSearchIndex ? ' is-selected' : ''}" role="option" aria-selected="${i === tabSearchIndex}" data-action="palette-open" data-index="${i}">
+        ${icon}
+        <span class="palette-item-title">${escapeHtml(item.label)}</span>
+        <span class="palette-item-meta">${escapeHtml(item.meta)}</span>
       </div>`;
-  }).join('') || `<div class="palette-empty">No tabs match “${escapeHtml(tabSearchQuery.trim())}”</div>`;
+  }).join('') || `<div class="palette-empty">${commandMode ? 'No matching commands' : `Nothing matches “${escapeHtml(query)}”`}</div>`;
 
   list.querySelector('.palette-item.is-selected')?.scrollIntoView({ block: 'nearest' });
   if (meta) {
+    const noun = commandMode ? 'command' : 'result';
     meta.textContent = matches.length > paletteResults.length
       ? `${paletteResults.length} of ${matches.length}`
-      : `${matches.length} tab${matches.length !== 1 ? 's' : ''}`;
+      : `${matches.length} ${noun}${matches.length !== 1 ? 's' : ''}`;
   }
 }
 
@@ -170,11 +254,13 @@ function openPalette() {
   const input = document.getElementById('paletteInput');
   if (!palette || !input) return;
   hideCardMenu();
+  closeSettings();
   palette.hidden = false;
   input.value = tabSearchQuery;
   input.focus();
   input.select();
   renderPalette();
+  loadPaletteExtras().then(() => { if (isPaletteOpen()) renderPalette(); });
 }
 
 function closePalette() {
@@ -191,11 +277,35 @@ function closePalette() {
   }
 }
 
+/**
+ * openPaletteResult(index)
+ *
+ * Open tab -> switch to it. Recently closed -> restore it (with history).
+ * Saved / parked -> open it in a new tab. Command -> run it.
+ */
 async function openPaletteResult(index) {
   const item = paletteResults[index];
   if (!item) return;
   closePalette();
-  await focusTab(item.tab.url, item.tab.id);
+
+  if (item.kind === 'command') {
+    const el = document.createElement('button');
+    el.dataset.action = item.command.action;
+    Object.assign(el.dataset, item.command.data || {});
+    await handleAction(item.command.action, el);
+    return;
+  }
+  if (item.kind === 'open') {
+    await focusTab(item.url, item.tab.id);
+    return;
+  }
+  if (item.kind === 'closed' && item.sessionId) {
+    try {
+      await chrome.sessions.restore(item.sessionId);
+      return;
+    } catch {}
+  }
+  await chrome.tabs.create({ url: item.url, active: true });
 }
 
 /* ----------------------------------------------------------------

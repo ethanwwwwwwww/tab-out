@@ -1952,3 +1952,22 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
   background: var(--warm-gray);
 }
 
+/* Palette rows that aren't open tabs */
+.palette-command-icon {
+  width: 16px;
+  flex-shrink: 0;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--accent-amber);
+}
+
+.palette-kind-saved .palette-item-meta,
+.palette-kind-parked .palette-item-meta {
+  color: var(--accent-sage);
+}
+
+.palette-kind-closed .palette-item-title {
+  color: var(--muted);
+}
+

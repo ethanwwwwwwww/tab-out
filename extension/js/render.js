@@ -670,7 +670,10 @@ async function renderStaticDashboard() {
   }
 
   layoutMasonry();
-  if (isPaletteOpen()) renderPalette();
+  if (isPaletteOpen()) {
+    renderPalette();
+    loadPaletteExtras().then(() => { if (isPaletteOpen()) renderPalette(); });
+  }
 
   // --- Footer stats ---
   const statTabs = document.getElementById('statTabs');

@@ -17,7 +17,16 @@ document.addEventListener('click', async (e) => {
   const action = actionEl?.dataset.action;
   if (action !== 'open-card-menu' && action !== 'open-header-menu') hideCardMenu();
   if (!actionEl) return;
+  await handleAction(action, actionEl, e);
+});
 
+/**
+ * handleAction(action, actionEl, e)
+ *
+ * Runs one data-action. Called by the click listener, and by palette
+ * commands with a detached element carrying the same data-* attributes.
+ */
+async function handleAction(action, actionEl, e = null) {
   // ---- Settings ----
   if (action === 'open-settings') {
     openSettings();
@@ -47,7 +56,7 @@ document.addEventListener('click', async (e) => {
 
   // ---- "…" menu on a card ----
   if (action === 'open-card-menu') {
-    e.stopPropagation();
+    e?.stopPropagation();
     const isOpen = actionEl.getAttribute('aria-expanded') === 'true';
     hideCardMenu();
     if (!isOpen) showCardMenu(actionEl);
@@ -55,7 +64,7 @@ document.addEventListener('click', async (e) => {
   }
 
   if (action === 'open-header-menu') {
-    e.stopPropagation();
+    e?.stopPropagation();
     const isOpen = actionEl.getAttribute('aria-expanded') === 'true';
     hideCardMenu();
     if (!isOpen) showHeaderMenu(actionEl);
@@ -229,7 +238,7 @@ document.addEventListener('click', async (e) => {
 
   // ---- Close a single tab ----
   if (action === 'close-single-tab') {
-    e.stopPropagation(); // don't trigger parent chip's focus-tab
+    e?.stopPropagation(); // don't trigger parent chip's focus-tab
     const tabUrl = actionEl.dataset.tabUrl;
     const tabId = Number(actionEl.dataset.tabId);
     if (!tabUrl && !Number.isInteger(tabId)) return;
@@ -249,7 +258,7 @@ document.addEventListener('click', async (e) => {
 
   // ---- Save a single tab for later (then close it) ----
   if (action === 'defer-single-tab') {
-    e.stopPropagation();
+    e?.stopPropagation();
     const tabUrl   = actionEl.dataset.tabUrl;
     const tabTitle = actionEl.dataset.tabTitle || tabUrl;
     const tabId = Number(actionEl.dataset.tabId);
@@ -374,7 +383,7 @@ document.addEventListener('click', async (e) => {
     await renderDashboard();
     return;
   }
-});
+}
 
 // ---- Archive toggle — expand/collapse the archive section ----
 document.addEventListener('click', (e) => {
@@ -426,7 +435,7 @@ document.addEventListener('keydown', async (e) => {
   } else if (e.key === 'Backspace' && (e.metaKey || e.ctrlKey)) {
     // Close the selected tab and stay in the palette
     const item = paletteResults[tabSearchIndex];
-    if (!item) return;
+    if (item?.kind !== 'open') return;
     e.preventDefault();
     const closed = await closeTabsByIds([item.tab.id]);
     showToast('Tab closed', { undoTabs: closed });
