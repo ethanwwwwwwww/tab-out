@@ -18,6 +18,22 @@ document.addEventListener('click', async (e) => {
   if (action !== 'open-card-menu') hideCardMenu();
   if (!actionEl) return;
 
+  // ---- Settings ----
+  if (action === 'open-settings') {
+    openSettings();
+    return;
+  }
+
+  if (action === 'close-settings') {
+    closeSettings();
+    return;
+  }
+
+  if (action === 'open-shortcut-settings') {
+    await chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
+    return;
+  }
+
   // ---- Search palette ----
   if (action === 'palette-open') {
     await openPaletteResult(Number(actionEl.dataset.index));
@@ -336,6 +352,21 @@ document.addEventListener('click', (e) => {
   }
 });
 
+// ---- Settings form ----
+document.addEventListener('change', async (e) => {
+  const el = e.target.closest?.('#settings [data-setting]');
+  if (!el) return;
+  await saveSettings({ [el.dataset.setting]: readSettingControl(el) });
+  await renderDashboard();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && isSettingsOpen()) {
+    e.preventDefault();
+    closeSettings();
+  }
+});
+
 // ---- Search palette ----
 document.addEventListener('input', (e) => {
   if (e.target.id !== 'paletteInput') return;
@@ -372,8 +403,8 @@ document.addEventListener('keydown', async (e) => {
 
 // ---- Global shortcuts: "/" or ⌘K to search, ⌘Z to undo the last close ----
 document.addEventListener('keydown', (e) => {
-  const inField = e.target.closest?.('input, textarea, [contenteditable="true"]');
-  if (inField) return;
+  const inField = e.target.closest?.('input, textarea, select, [contenteditable="true"]');
+  if (inField || isSettingsOpen()) return;
 
   if (e.key === 'Escape') hideCardMenu();
 
@@ -449,8 +480,12 @@ chrome.tabs.onDetached.addListener(() => scheduleRender());
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== 'local') return;
   if (changes.topicCache) topicCache = changes.topicCache.newValue || null;
+  if (changes.settings) {
+    settings = mergeSettings(changes.settings.newValue);
+    applyTheme();
+  }
   if (changes.groupingMode) groupingMode = changes.groupingMode.newValue || 'domain';
-  if (changes.deferred || changes.parked || changes.topicCache || changes.groupingMode) scheduleRender();
+  if (changes.deferred || changes.parked || changes.topicCache || changes.groupingMode || changes.settings) scheduleRender();
 });
 
 window.addEventListener('scroll', hideCardMenu, { passive: true });
@@ -470,6 +505,7 @@ document.addEventListener('visibilitychange', () => {
 void (async () => {
   try {
     await loadOptionalLocalConfig();
+    await loadSettings();
     groupingMode = await getLocalStorageValue('groupingMode', 'domain');
     topicCache   = await getLocalStorageValue('topicCache', null);
     await renderDashboard();

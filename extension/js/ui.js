@@ -78,8 +78,8 @@ function burstConfetti(originEl) {
 }
 
 function celebrateClose(originEl) {
-  playCloseSound();
-  burstConfetti(originEl);
+  if (settings.sound) playCloseSound();
+  if (settings.confetti) burstConfetti(originEl);
 }
 
 /**

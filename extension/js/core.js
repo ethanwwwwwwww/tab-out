@@ -10,6 +10,37 @@
 'use strict';
 
 /* ----------------------------------------------------------------
+   SETTINGS — defaults in js/defaults.js, stored under "settings"
+   ---------------------------------------------------------------- */
+
+let settings = mergeSettings(null);
+
+async function loadSettings() {
+  settings = mergeSettings(await getLocalStorageValue('settings', null));
+  applyTheme();
+  return settings;
+}
+
+async function saveSettings(patch) {
+  settings = mergeSettings({ ...settings, ...patch });
+  applyTheme();
+  return setLocalStorageValues({ settings });
+}
+
+/**
+ * applyTheme()
+ *
+ * "system" follows the OS; light/dark pin it. The choice is mirrored into
+ * localStorage so js/theme-boot.js can apply it before first paint.
+ */
+function applyTheme() {
+  const root = document.documentElement;
+  if (settings.theme === 'light' || settings.theme === 'dark') root.dataset.theme = settings.theme;
+  else delete root.dataset.theme;
+  try { localStorage.setItem('tabout-theme', settings.theme); } catch {}
+}
+
+/* ----------------------------------------------------------------
    SHARED STATE
 
    This page IS the extension's new tab page, so it calls chrome.tabs
@@ -35,7 +66,6 @@ let topicCache = null;           // { topics: [name], assignments: { url: name }
 let topicStatus = '';            // progress text while Gemini Nano is working
 let topicJobRunning = false;
 
-const STALE_AFTER_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const DASHBOARD_BOOT_GRACE_MS = 800;

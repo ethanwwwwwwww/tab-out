@@ -107,9 +107,9 @@ function renderTabChip(tab, urlCounts = {}, titleDomain = '', showHost = false) 
   const idleMs   = !tab.active && tab.lastAccessed ? Date.now() - tab.lastAccessed : 0;
   const idleDays = Math.floor(idleMs / DAY_MS);
   const ageTag   = idleDays >= 1
-    ? `<span class="chip-age${idleDays >= STALE_AFTER_DAYS ? ' is-stale' : ''}" title="Last viewed ${idleDays} day${idleDays !== 1 ? 's' : ''} ago">${idleDays}d</span>`
+    ? `<span class="chip-age${idleDays >= settings.staleDays ? ' is-stale' : ''}" title="Last viewed ${idleDays} day${idleDays !== 1 ? 's' : ''} ago">${idleDays}d</span>`
     : '';
-  const stateClass = (tab.discarded ? ' is-discarded' : '') + (idleDays >= STALE_AFTER_DAYS ? ' is-stale' : '');
+  const stateClass = (tab.discarded ? ' is-discarded' : '') + (idleDays >= settings.staleDays ? ' is-stale' : '');
   return `<div class="page-chip clickable${chipClass}${stateClass}" tabindex="0" role="button" data-action="focus-tab" data-tab-id="${safeTabId}" data-tab-url="${safeUrl}" title="${safeTitle}" aria-label="Switch to ${safeTitle}">
       ${renderFavicon(tab.url, tab.favIconUrl, label)}
       <span class="chip-text">${titleHtml}${idTag}${hostTag}</span>${dupeTag}${ageTag}
@@ -214,14 +214,14 @@ function renderDomainCard(group) {
     if (!seen.has(tab.url)) { seen.add(tab.url); uniqueTabs.push(tab); }
   }
 
-  const visibleTabs = uniqueTabs.slice(0, 8);
+  const visibleTabs = uniqueTabs.slice(0, settings.tabsPerCard);
   const extraCount  = uniqueTabs.length - visibleTabs.length;
 
   // Mixed and rule-based cards strip "- Site" suffixes using each tab's own domain
   const titleDomain = (isMisc || group.label) ? '' : group.domain;
   const renderChip  = tab => renderTabChip(tab, urlCounts, titleDomain, isMisc);
   const pageChips = visibleTabs.map(renderChip).join('')
-    + (extraCount > 0 ? buildOverflowChips(uniqueTabs.slice(8).map(renderChip).join(''), extraCount) : '');
+    + (extraCount > 0 ? buildOverflowChips(uniqueTabs.slice(settings.tabsPerCard).map(renderChip).join(''), extraCount) : '');
 
   let actionsHtml = '';
 
@@ -567,7 +567,7 @@ async function renderStaticDashboard() {
   // Fold single-tab domains into one "Other sites" card so they don't
   // each take up a whole card in the grid
   const singleTabKeys = Object.keys(groupMap).filter(k => groupMap[k].tabs.length === 1 && !groupMap[k].label);
-  if (singleTabKeys.length >= 3) {
+  if (settings.foldSingleTabDomains && singleTabKeys.length >= 3) {
     const miscTabs = singleTabKeys.flatMap(k => groupMap[k].tabs);
     for (const k of singleTabKeys) delete groupMap[k];
     miscTabs.sort((a, b) => getSortableTabUrlKey(a.url).localeCompare(getSortableTabUrlKey(b.url)));
@@ -640,9 +640,9 @@ async function renderStaticDashboard() {
           Close ${extraCount} extra${extraCount !== 1 ? 's' : ''}
         </button>` : ''}
       ${staleCount > 0 ? `
-        <button class="header-btn section-action-btn" data-action="close-stale-tabs" title="Close tabs you haven't looked at in ${STALE_AFTER_DAYS}+ days">
+        <button class="header-btn section-action-btn" data-action="close-stale-tabs" title="Close tabs you haven't looked at in ${settings.staleDays}+ days">
           ${ICONS.moon}
-          Close ${staleCount} idle ${STALE_AFTER_DAYS}d+
+          Close ${staleCount} idle ${settings.staleDays}d+
         </button>` : ''}
       ${awakeCount > 0 ? `
         <button class="header-btn section-action-btn" data-action="sleep-all-tabs" title="Free memory: unload every tab you're not looking at (they reload when clicked)">

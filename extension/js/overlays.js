@@ -46,12 +46,12 @@ function showCardMenu(anchorEl) {
 }
 
 /* ----------------------------------------------------------------
-   IDLE TABS — not looked at in STALE_AFTER_DAYS
+   IDLE TABS — not looked at in settings.staleDays
    ---------------------------------------------------------------- */
 
 function isStaleTab(tab) {
   return !tab.active && !tab.pinned && !!tab.lastAccessed
-    && (Date.now() - tab.lastAccessed) >= STALE_AFTER_DAYS * DAY_MS;
+    && (Date.now() - tab.lastAccessed) >= settings.staleDays * DAY_MS;
 }
 
 /* ----------------------------------------------------------------
@@ -218,3 +218,61 @@ async function renderDashboard() {
 
   return renderInFlight;
 }
+
+/* ----------------------------------------------------------------
+   SETTINGS DIALOG
+   ---------------------------------------------------------------- */
+
+function isSettingsOpen() {
+  const dialog = document.getElementById('settings');
+  return !!dialog && !dialog.hidden;
+}
+
+/**
+ * renderSettingsForm()
+ *
+ * Copies the current settings into the form controls (data-setting="key").
+ */
+async function renderSettingsForm() {
+  for (const el of document.querySelectorAll('#settings [data-setting]')) {
+    const value = settings[el.dataset.setting];
+    if (el.type === 'radio') el.checked = el.value === String(value);
+    else if (el.type === 'checkbox') el.checked = !!value;
+    else el.value = String(value);
+  }
+
+  const hint = document.getElementById('shortcutHint');
+  if (hint && chrome.commands?.getAll) {
+    try {
+      const command = (await chrome.commands.getAll()).find(c => c.name === 'open-search');
+      hint.textContent = command?.shortcut
+        ? `${command.shortcut} opens Tab Out search from any tab`
+        : 'No shortcut set yet';
+    } catch {}
+  }
+}
+
+function openSettings() {
+  const dialog = document.getElementById('settings');
+  if (!dialog) return;
+  hideCardMenu();
+  closePalette();
+  dialog.hidden = false;
+  renderSettingsForm();
+  dialog.querySelector('[data-setting]')?.focus();
+}
+
+function closeSettings() {
+  const dialog = document.getElementById('settings');
+  if (!dialog || dialog.hidden) return;
+  dialog.hidden = true;
+  document.activeElement?.blur?.();
+}
+
+/** Reads one control back into a settings value of the right type. */
+function readSettingControl(el) {
+  if (el.type === 'checkbox') return el.checked;
+  if (el.dataset.type === 'number') return Number(el.value);
+  return el.value;
+}
+
