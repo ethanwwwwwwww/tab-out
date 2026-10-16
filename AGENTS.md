@@ -11,12 +11,12 @@ Before doing anything technical, tell the user what they're about to get:
 > **Tab Out** replaces your new tab page with a clean dashboard of everything you have open, grouped by domain.
 >
 > Here's what makes it great:
-> - **See all your open tabs at a glance** grouped by domain on a grid
-> - **Homepages group** pulls Gmail, X, LinkedIn, YouTube, GitHub homepages into one card for easy cleanup
-> - **Close tabs with style** satisfying swoosh sound + confetti burst
-> - **Duplicate detection** flags when you have the same page open twice
-> - **Click any tab title to jump to it** even across different Chrome windows
-> - **Save for later** bookmark individual tabs to a checklist before closing them
+> - **See all your open tabs at a glance** grouped by domain, or by topic with on-device Gemini Nano
+> - **⌘K search palette** to jump to any tab, find recently closed ones, or run commands
+> - **Close tabs with style** satisfying swoosh sound + confetti, and Undo when you change your mind
+> - **One-click cleanup**: close duplicates everywhere, sleep tabs to free memory, park whole groups for later
+> - **Chrome tab groups**: turn your cards into native, colored tab groups
+> - **Light and dark mode**, plus settings for auto-sleep, idle tabs and more
 > - **100% local** no server, no accounts, no data sent anywhere
 >
 > It's just a Chrome extension. Setup takes about 1 minute.
@@ -80,9 +80,11 @@ Once the extension is loaded:
 > 2. **Homepages** (Gmail inbox, X home, YouTube, etc.) are in their own group at the top.
 > 3. **Click any tab title** to jump directly to that tab.
 > 4. **Click the X** next to any tab to close just that one (with swoosh + confetti).
-> 5. **Click "Close all N tabs"** on a group to close the whole thing.
+> 5. **Click the X at the top of a card** to close the whole group (Undo is in the toast).
 > 6. **Duplicate tabs** are flagged with an amber "(2x)" badge. Click "Close duplicates" to keep one copy.
 > 7. **Save a tab for later** by clicking the bookmark icon before closing it. Saved tabs appear in the sidebar.
+> 8. **Press ⌘K** (Ctrl+K on Windows/Linux) to search every tab. Type `>` for commands. From any other tab, ⌘⇧K jumps straight to search.
+> 9. **Click "More"** for tab groups, sleep, and "Park everything" at the end of the day. The gear icon opens settings (dark mode lives there).
 >
 > That's it! No server to run, no config files. Everything works right away.
 
@@ -90,7 +92,8 @@ Once the extension is loaded:
 
 ## Key Facts
 
-- Tab Out is a pure Chrome extension. No server, no Node.js, no npm.
-- Saved tabs are stored in `chrome.storage.local` (persists across sessions).
+- Tab Out is a pure Chrome extension. No server, and nothing to install to use it. (The repo's `package.json` is only for the optional Playwright tests.)
+- Saved tabs, parked groups and settings are stored in `chrome.storage.local` (persists across sessions).
+- Topic grouping uses Chrome's built-in Gemini Nano, which runs on-device. If the user's Chrome or hardware doesn't support it, everything else still works.
 - 100% local. No data is sent to any external service.
 - To update: `cd tab-out && git pull`, then reload the extension in `chrome://extensions`.
