@@ -1,0 +1,12 @@
+{
+  "name": "tab-out-dev",
+  "private": true,
+  "description": "Dev-only tooling for Tab Out. The extension itself (extension/) has no build step and no dependencies.",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 --test-timeout=90000 \"tests/*.test.mjs\"",
+    "test:install-browser": "playwright install chromium"
+  },
+  "devDependencies": {
+    "playwright": "1.64.1"
+  }
+}
