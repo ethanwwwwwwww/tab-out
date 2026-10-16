@@ -25,24 +25,6 @@
   </header>
 
   <!-- ================================================================
-       TAB OUT DUPES BANNER — appears when you have extra Tab Out tabs open
-       Hidden by default; app.js shows it when dupeTabOutCount > 1
-       ================================================================ -->
-  <div class="tab-cleanup-banner" id="tabOutDupeBanner" style="display:none">
-    <div class="tab-cleanup-left">
-      <div class="tab-cleanup-icon">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75" />
-        </svg>
-      </div>
-      <div class="tab-cleanup-text">
-        You have <strong id="tabOutDupeCount"></strong> Tab Out tabs open. Keep just this one?
-      </div>
-    </div>
-    <button class="tab-cleanup-btn" data-action="close-tabout-dupes">Close extras</button>
-  </div>
-
-  <!-- ================================================================
        MAIN CONTENT AREA — two-column layout
        Left: open tabs (domain/mission cards)
        Right: saved for later checklist
@@ -62,6 +44,17 @@
 
     <!-- RIGHT COLUMN: Saved for Later checklist -->
     <div class="deferred-column" id="deferredColumn" style="display:none">
+      <!-- Parked groups — whole cards saved by "Park group & close" -->
+      <div class="parked-section" id="parkedSection" style="display:none">
+        <div class="section-header">
+          <h2>Parked groups</h2>
+          <div class="section-line"></div>
+          <div class="section-count" id="parkedCount"></div>
+        </div>
+        <div class="parked-list" id="parkedList"></div>
+      </div>
+
+      <div id="savedSection">
       <div class="section-header">
         <h2>Saved for later</h2>
         <div class="section-line"></div>
@@ -88,6 +81,7 @@
           <div class="archive-list" id="archiveList"></div>
         </div>
       </div>
+      </div><!-- end #savedSection -->
     </div>
 
   </div><!-- end .dashboard-columns -->
@@ -116,7 +110,30 @@
     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
   </svg>
   <span id="toastText"></span>
+  <button class="toast-undo" id="toastUndo" data-action="undo-close" hidden>Undo</button>
 </div>
+
+<!-- Search palette — ⌘K / Ctrl+K or "/" (see openPalette() in app.js) -->
+<div class="palette" id="palette" hidden>
+  <div class="palette-backdrop" data-action="close-palette"></div>
+  <div class="palette-panel" role="dialog" aria-modal="true" aria-label="Search open tabs">
+    <div class="palette-input-row">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
+      <input type="text" id="paletteInput" placeholder="Search open tabs" autocomplete="off" spellcheck="false" aria-controls="paletteResults">
+      <span class="palette-meta" id="paletteMeta"></span>
+    </div>
+    <div class="palette-results" id="paletteResults" role="listbox"></div>
+    <div class="palette-footer">
+      <span><kbd>↑</kbd><kbd>↓</kbd> select</span>
+      <span><kbd>↵</kbd> open</span>
+      <span><kbd>⌘</kbd><kbd>⌫</kbd> close tab</span>
+      <span><kbd>esc</kbd> dismiss</span>
+    </div>
+  </div>
+</div>
+
+<!-- Card "…" menu — positioned by showCardMenu() in app.js -->
+<div class="card-menu" id="cardMenu" role="menu" hidden></div>
 
 <!-- Main dashboard logic — loads last so the DOM is ready -->
 <script src="app.js"></script>
