@@ -524,6 +524,13 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   if (changes.deferred || changes.parked || changes.topicCache || changes.groupingMode || changes.settings) scheduleRender();
 });
 
+// Keyboard command from background.js ("Search from any tab")
+chrome.runtime.onMessage.addListener(async (message) => {
+  if (message?.type !== 'open-palette') return;
+  const self = await chrome.tabs.getCurrent().catch(() => null);
+  if (self && self.id === message.tabId) openPalette();
+});
+
 window.addEventListener('scroll', hideCardMenu, { passive: true });
 window.addEventListener('resize', hideCardMenu);
 
@@ -545,6 +552,11 @@ void (async () => {
     groupingMode = await getLocalStorageValue('groupingMode', 'domain');
     topicCache   = await getLocalStorageValue('topicCache', null);
     await renderDashboard();
+    // Opened by the "Search from any tab" shortcut
+    if (location.hash === '#search') {
+      history.replaceState(null, '', location.pathname);
+      openPalette();
+    }
   } finally {
     revealAppShell();
   }

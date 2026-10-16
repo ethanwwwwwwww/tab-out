@@ -3,9 +3,15 @@
   "name": "Tab Out",
   "version": "1.0.0",
   "description": "Keep tabs on your tabs. New tab page that groups your open tabs by domain and lets you close them with style.",
-  "permissions": ["tabs", "storage", "favicon", "sessions", "tabGroups"],
+  "permissions": ["tabs", "storage", "favicon", "sessions", "tabGroups", "alarms"],
   "chrome_url_overrides": { "newtab": "index.html" },
   "background": { "service_worker": "background.js" },
+  "commands": {
+    "open-search": {
+      "suggested_key": { "default": "Ctrl+Shift+K", "mac": "Command+Shift+K" },
+      "description": "Search open tabs in Tab Out"
+    }
+  },
   "action": {
     "default_title": "Tab Out",
     "default_icon": {
